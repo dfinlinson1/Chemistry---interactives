@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coefficients & Subscripts Interactive</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --accent: #f59e0b;
+    --success: #16a34a;
+    --error: #dc2626;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+
+  body {
+    margin: 0;
+    padding: 12px;
+    background-color: var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+  }
+
+  .app-container {
+    width: 100%;
+    max-width: 900px;
+    background: var(--card);
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  header {
+    background: var(--primary);
+    color: white;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  header h1 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .score-badge {
+    background: rgba(255, 255, 255, 0.2);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  .main-content {
+    padding: 18px 20px;
+  }
+
+  /* Formula Selector Bar */
+  .selector-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    align-items: center;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .molecule-btn {
+    padding: 6px 12px;
+    border: 2px solid var(--border);
+    background: white;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.15s;
+  }
+
+  .molecule-btn:hover { border-color: #93c5fd; }
+  .molecule-btn.active {
+    border-color: var(--primary);
+    background: #eff6ff;
+    color: var(--primary-dark);
+  }
+
+  .random-btn {
+    margin-left: auto;
+    padding: 6px 12px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.88rem;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .random-btn:hover { background: #e2e8f0; }
+
+  /* Two-Column Unified Workspace */
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 18px;
+    align-items: stretch;
+  }
+
+  @media (max-width: 720px) {
+    .workspace { grid-template-columns: 1fr; }
+    .random-btn { margin-left: 0; }
+  }
+
+  .left-panel, .right-panel {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    background: #fcfcfd;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .formula-display {
+    text-align: center;
+    background: #fef9c3;
+    border: 2px solid #fde047;
+    border-radius: 10px;
+    padding: 12px 10px;
+    margin-bottom: 14px;
+    font-size: 2.4rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+  }
+
+  .coeff-highlight { color: var(--primary); }
+  .sub-highlight { color: #d97706; }
+
+  .slider-group {
+    margin-bottom: 14px;
+    background: white;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+
+  .slider-group label {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 600;
+    font-size: 0.92rem;
+    margin-bottom: 6px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    cursor: pointer;
+    accent-color: var(--primary);
+  }
+
+  /* Atom Counter Section */
+  .counter-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .counter-header h2 {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--text);
+  }
+
+  .toggle-label {
+    font-size: 0.82rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .atom-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .atom-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: white;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 0.95rem;
+  }
+
+  .atom-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+  }
+
+  .mini-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1.5px solid #1e293b;
+    display: inline-block;
+  }
+
+  .atom-row input {
+    width: 72px;
+    padding: 6px;
+    font-size: 1rem;
+    text-align: center;
+    border: 2px solid #cbd5e1;
+    border-radius: 6px;
+    font-weight: 700;
+  }
+
+  .atom-row input:focus {
+    outline: none;
+    border-color: var(--primary);
+  }
+
+  .atom-row input.correct-input {
+    border-color: var(--success);
+    background: #f0fdf4;
+    color: #166534;
+  }
+
+  .atom-row input.wrong-input {
+    border-color: var(--error);
+    background: #fef2f2;
+    color: #991b1b;
+  }
+
+  .math-breakdown {
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-weight: 600;
+    min-width: 75px;
+    text-align: right;
+  }
+
+  .action-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    flex: 1;
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 10px 14px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .btn-primary:hover { background: var(--primary-dark); }
+
+  .btn-secondary {
+    background: #e2e8f0;
+    color: var(--text);
+    border: none;
+    padding: 10px 14px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .btn-secondary:hover { background: #cbd5e1; }
+
+  .feedback {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    display: none;
+  }
+  .feedback.correct { display: block; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+  .feedback.incorrect { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+  /* Right Panel: Particle Visualizer */
+  .visual-header {
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .molecule-grid {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    align-content: center;
+    min-height: 220px;
+    padding: 10px;
+    background: white;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+
+  .molecule-cluster {
+    border: 2px dashed #94a3b8;
+    border-radius: 12px;
+    padding: 8px 12px;
+    background: #f8fafc;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    justify-content: center;
+    align-items: center;
+    max-width: 155px;
+    animation: popIn 0.18s ease-out;
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0.85); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .atom {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid #1e293b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.88rem;
+    color: #0f172a;
+    box-shadow: inset -2px -2px 4px rgba(0,0,0,0.12);
+  }
+
+  .atom-Ni, .dot-Ni { background: #c4b5fd; }
+  .atom-O,  .dot-O  { background: #fde047; }
+  .atom-Pb, .dot-Pb { background: #94a3b8; }
+  .atom-S,  .dot-S  { background: #fca5a5; }
+  .atom-H,  .dot-H  { background: #bae6fd; }
+  .atom-C,  .dot-C  { background: #cbd5e1; }
+  .atom-Ca, .dot-Ca { background: #86efac; }
+
+  .legend-bar {
+    margin-top: 12px;
+    font-size: 0.82rem;
+    background: #f1f5f9;
+    padding: 10px 12px;
+    border-radius: 8px;
+    line-height: 1.45;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <header>
+    <h1>Coefficients &amp; Subscripts: Visual Atom Counter</h1>
+    <div class="score-badge">Checked Correct: <span id="score">0</span></div>
+  </header>
+
+  <div class="main-content">
+    <div class="selector-bar">
+      <strong style="font-size:0.9rem;">Formula:</strong>
+      <button class="molecule-btn active" onclick="selectCompound(0)">Ni<sub>2</sub>O<sub>3</sub></button>
+      <button class="molecule-btn" onclick="selectCompound(1)">PbSO<sub>4</sub></button>
+      <button class="molecule-btn" onclick="selectCompound(2)">CaCO<sub>3</sub></button>
+      <button class="molecule-btn" onclick="selectCompound(3)">H<sub>2</sub>O</button>
+      <button class="molecule-btn" onclick="selectCompound(4)">CH<sub>4</sub></button>
+      <button class="random-btn" onclick="randomProblem()">&#8635; Random Practice</button>
+    </div>
+
+    <div class="workspace">
+      <!-- LEFT PANEL: Formula, Slider & Atom Counter -->
+      <div class="left-panel">
+        <div class="formula-display" id="formulaDisplay"></div>
+
+        <div class="slider-group">
+          <label>
+            <span>Coefficient (Number of Molecules):</span>
+            <span id="coeffValue" style="color: var(--primary); font-size:1.05rem;">5</span>
+          </label>
+          <input type="range" id="coeffSlider" min="1" max="6" value="5" oninput="handleSliderChange()">
+        </div>
+
+        <div class="counter-header">
+          <h2>Count Total Atoms</h2>
+          <label class="toggle-label">
+            <input type="checkbox" id="liveTallyToggle" onchange="toggleLiveTally()">
+            Show Live Tally
+          </label>
+        </div>
+
+        <div class="atom-inputs" id="atomInputs"></div>
+
+        <div class="action-row" id="actionRow">
+          <button class="btn-primary" onclick="checkAtoms()">Check My Count</button>
+          <button class="btn-secondary" onclick="clearInputs()">Clear</button>
+        </div>
+
+        <div class="feedback" id="feedbackBox"></div>
+      </div>
+
+      <!-- RIGHT PANEL: Visual Particle Model -->
+      <div class="right-panel">
+        <div class="visual-header">
+          Particle Model: <span id="clusterCount">5</span> Molecule(s)
+        </div>
+        <div class="molecule-grid" id="moleculeGrid"></div>
+
+        <div class="legend-bar">
+          <div><strong style="color: var(--primary);">Coefficient (front):</strong> Multiplies the entire molecule.</div>
+          <div><strong style="color: #d97706;">Subscript (after symbol):</strong> Atoms in <em>one</em> molecule (blank = 1).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const compounds = [
+    {
+      name: "Nickel(III) Oxide",
+      defaultCoeff: 5,
+      elements: [
+        { symbol: "Ni", name: "Nickel", sub: 2 },
+        { symbol: "O",  name: "Oxygen", sub: 3 }
+      ]
+    },
+    {
+      name: "Lead(II) Sulfate",
+      defaultCoeff: 1,
+      elements: [
+        { symbol: "Pb", name: "Lead",   sub: 1 },
+        { symbol: "S",  name: "Sulfur", sub: 1 },
+        { symbol: "O",  name: "Oxygen", sub: 4 }
+      ]
+    },
+    {
+      name: "Calcium Carbonate",
+      defaultCoeff: 2,
+      elements: [
+        { symbol: "Ca", name: "Calcium", sub: 1 },
+        { symbol: "C",  name: "Carbon",  sub: 1 },
+        { symbol: "O",  name: "Oxygen",  sub: 3 }
+      ]
+    },
+    {
+      name: "Water",
+      defaultCoeff: 3,
+      elements: [
+        { symbol: "H", name: "Hydrogen", sub: 2 },
+        { symbol: "O", name: "Oxygen",   sub: 1 }
+      ]
+    },
+    {
+      name: "Methane",
+      defaultCoeff: 2,
+      elements: [
+        { symbol: "C", name: "Carbon",   sub: 1 },
+        { symbol: "H", name: "Hydrogen", sub: 4 }
+      ]
+    }
+  ];
+
+  let currentIdx = 0;
+  let score = 0;
+  let scoredThisState = false;
+
+  function formatFormulaHTML(coeff, elements) {
+    let html = "";
+    if (coeff > 1) {
+      html += `<span class="coeff-highlight">${coeff}</span>`;
+    }
+    elements.forEach(el => {
+      html += el.symbol;
+      if (el.sub > 1) {
+        html += `<sub class="sub-highlight">${el.sub}</sub>`;
+      }
+    });
+    return html;
+  }
+
+  function selectCompound(idx, customCoeff = null) {
+    currentIdx = idx;
+    scoredThisState = false;
+    document.querySelectorAll('.molecule-btn').forEach((btn, i) => {
+      btn.classList.toggle('active', i === idx);
+    });
+    const slider = document.getElementById('coeffSlider');
+    slider.value = customCoeff !== null ? customCoeff : compounds[idx].defaultCoeff;
+    renderAll(true);
+  }
+
+  function handleSliderChange() {
+    scoredThisState = false;
+    renderAll(true);
+  }
+
+  function randomProblem() {
+    let newIdx = Math.floor(Math.random() * compounds.length);
+    let newCoeff = Math.floor(Math.random() * 5) + 1;
+    if (newIdx === currentIdx && newCoeff === parseInt(document.getElementById('coeffSlider').value, 10)) {
+      newCoeff = (newCoeff % 5) + 1;
+    }
+    document.getElementById('liveTallyToggle').checked = false;
+    selectCompound(newIdx, newCoeff);
+  }
+
+  function toggleLiveTally() {
+    renderAll(false);
+  }
+
+  function clearInputs() {
+    scoredThisState = false;
+    const comp = compounds[currentIdx];
+    comp.elements.forEach((_, i) => {
+      const inp = document.getElementById(`atom_in_${i}`);
+      if (inp) {
+        inp.value = "";
+        inp.className = "";
+      }
+      const math = document.getElementById(`math_${i}`);
+      if (math) math.textContent = "";
+    });
+    hideFeedback();
+  }
+
+  function hideFeedback() {
+    const fb = document.getElementById('feedbackBox');
+    fb.className = "feedback";
+    fb.innerHTML = "";
+  }
+
+  function renderAll(resetInputs) {
+    const comp = compounds[currentIdx];
+    const coeff = parseInt(document.getElementById('coeffSlider').value, 10);
+    const liveMode = document.getElementById('liveTallyToggle').checked;
+
+    document.getElementById('coeffValue').textContent = coeff;
+    document.getElementById('clusterCount').textContent = coeff;
+    document.getElementById('formulaDisplay').innerHTML = formatFormulaHTML(coeff, comp.elements);
+
+    // Render Particle Clusters
+    const grid = document.getElementById('moleculeGrid');
+    grid.innerHTML = "";
+    for (let c = 0; c < coeff; c++) {
+      const cluster = document.createElement('div');
+      cluster.className = 'molecule-cluster';
+      comp.elements.forEach(el => {
+        for (let s = 0; s < el.sub; s++) {
+          const atom = document.createElement('div');
+          atom.className = `atom atom-${el.symbol}`;
+          atom.textContent = el.symbol;
+          cluster.appendChild(atom);
+        }
+      });
+      grid.appendChild(cluster);
+    }
+
+    // Render Atom Counter Rows
+    const inputsContainer = document.getElementById('atomInputs');
+    if (resetInputs || inputsContainer.children.length !== comp.elements.length) {
+      inputsContainer.innerHTML = "";
+      comp.elements.forEach((el, i) => {
+        const total = coeff * el.sub;
+        inputsContainer.innerHTML += `
+          <div class="atom-row">
+            <div class="atom-badge">
+              <span class="mini-dot dot-${el.symbol}"></span>
+              <span>${el.name} (${el.symbol})</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="math-breakdown" id="math_${i}">${liveMode ? `${coeff} &times; ${el.sub} =` : ''}</span>
+              <input type="number" id="atom_in_${i}" min="0" placeholder="?" 
+                value="${liveMode ? total : ''}" 
+                ${liveMode ? 'readonly' : ''}
+                onkeydown="if(event.key==='Enter') checkAtoms()">
+            </div>
+          </div>`;
+      });
+      hideFeedback();
+    } else {
+      // Update existing inputs for Live Tally toggle
+      comp.elements.forEach((el, i) => {
+        const inp = document.getElementById(`atom_in_${i}`);
+        const math = document.getElementById(`math_${i}`);
+        const total = coeff * el.sub;
+        if (liveMode) {
+          inp.value = total;
+          inp.readOnly = true;
+          inp.className = "correct-input";
+          math.innerHTML = `${coeff} &times; ${el.sub} =`;
+        } else {
+          inp.value = "";
+          inp.readOnly = false;
+          inp.className = "";
+          math.innerHTML = "";
+        }
+      });
+      hideFeedback();
+    }
+
+    document.getElementById('actionRow').style.display = liveMode ? 'none' : 'flex';
+  }
+
+  function checkAtoms() {
+    const comp = compounds[currentIdx];
+    const coeff = parseInt(document.getElementById('coeffSlider').value, 10);
+    const fb = document.getElementById('feedbackBox');
+    let allCorrect = true;
+
+    comp.elements.forEach((el, i) => {
+      const inp = document.getElementById(`atom_in_${i}`);
+      const math = document.getElementById(`math_${i}`);
+      const userVal = parseInt(inp.value, 10);
+      const expected = coeff * el.sub;
+
+      math.innerHTML = `${coeff} &times; ${el.sub} =`;
+
+      if (userVal === expected) {
+        inp.className = "correct-input";
+      } else {
+        inp.className = "wrong-input";
+        allCorrect = false;
+      }
+    });
+
+    if (allCorrect) {
+      if (!scoredThisState) {
+        score++;
+        scoredThisState = true;
+        document.getElementById('score').textContent = score;
+      }
+      fb.className = "feedback correct";
+      fb.innerHTML = "Spot on! Count the colored circles on the right to verify your multiplication.";
+    } else {
+      fb.className = "feedback incorrect";
+      fb.innerHTML = "Check the red boxes: multiply the Coefficient (front) by each element's Subscript.";
+    }
+  }
+
+  // Initialize
+  renderAll(true);
+</script>
+
+</body>
+</html>
